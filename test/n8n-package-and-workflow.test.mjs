@@ -31,12 +31,17 @@ describe('n8n community package manifest, credentials, node metadata, and exampl
 			'Compiled node icon dist/nodes/Arcjet/arcjet.svg must exist',
 		);
 
-		// README-free requirement (external-comms owns README.md)
-		assert.equal(
-			fs.existsSync(path.join(repoRoot, 'README.md')),
-			false,
-			'repo/ must remain README-free for external-comms',
-		);
+		// Published package ships README.md and MIT LICENSE with clean UTF-8 LF endings
+		for (const doc of ['README.md', 'LICENSE']) {
+			const buf = fs.readFileSync(path.join(repoRoot, doc));
+			assert.ok(buf.length > 0, `${doc} must be non-empty`);
+			assert.equal(
+				buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf,
+				false,
+				`${doc} must not contain a UTF-8 BOM`,
+			);
+			assert.equal(buf.includes(0x0d), false, `${doc} must use pure LF line endings`);
+		}
 	});
 
 	it('loads ArcjetApi credential and Arcjet node with usableAsTool:true', () => {
