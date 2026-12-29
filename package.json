@@ -1,0 +1,62 @@
+{
+  "name": "n8n-nodes-arcjet",
+  "version": "0.1.0",
+  "description": "n8n community security guardrail node for Arcjet (Email Validation, Rate Limit, Bot Protection, Sensitive Info PII Redaction, Shield WAF, and Prompt Injection Detection)",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "arcjet",
+    "security",
+    "guardrail",
+    "ai-agent",
+    "pii-redaction",
+    "rate-limiting",
+    "bot-protection",
+    "email-validation",
+    "waf",
+    "prompt-injection"
+  ],
+  "license": "MIT",
+  "homepage": "https://arcjet.com",
+  "author": {
+    "name": "Mellos"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "examples"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/ArcjetApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Arcjet/Arcjet.node.js"
+    ]
+  },
+  "engines": {
+    "node": ">=22.21.0 <23 || >=24.5.0"
+  },
+  "scripts": {
+    "build": "node scripts/clean.cjs && tsc -p tsconfig.build.json && node scripts/copy-assets.cjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@arcjet/analyze": "^1.17.0",
+    "@arcjet/node": "^1.17.0",
+    "@arcjet/protocol": "^1.17.0",
+    "@connectrpc/connect-node": "^2.3.0"
+  },
+  "peerDependencies": {
+    "n8n-workflow": ">=1.0.0"
+  },
+  "devDependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@types/node": "^22.19.0",
+    "n8n-workflow": "^2.25.0",
+    "typescript": "^5.9.3"
+  }
+}

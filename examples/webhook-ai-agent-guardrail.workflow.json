@@ -1,0 +1,351 @@
+{
+  "name": "Arcjet Webhook & AI Agent Security Guardrail",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-support-guardrail",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000001",
+      "name": "Incoming Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [160, 320]
+    },
+    {
+      "parameters": {
+        "operation": "detectBot",
+        "mode": "LIVE",
+        "botPolicy": "allow",
+        "bots": "CATEGORY:SEARCH_ENGINE",
+        "clientIp": "={{$json.headers['x-forwarded-for'] || '93.184.216.34'}}",
+        "userAgent": "={{$json.headers['user-agent'] || ''}}",
+        "options": {
+          "failurePolicy": "failOpen",
+          "onDeny": "returnDecision",
+          "includeInputData": true,
+          "method": "POST",
+          "path": "/ai-support-guardrail"
+        }
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000002",
+      "name": "Arcjet Bot Protection",
+      "type": "n8n-nodes-arcjet.arcjet",
+      "typeVersion": 1,
+      "position": [380, 320],
+      "credentials": {
+        "arcjetApi": {
+          "id": "replace-with-your-arcjet-credential-id",
+          "name": "Arcjet API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "bot-allowed-check",
+              "leftValue": "={{$json.allowed}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000003",
+      "name": "Bot Allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [600, 320]
+    },
+    {
+      "parameters": {
+        "operation": "rateLimit",
+        "mode": "LIVE",
+        "rateLimitAlgorithm": "TOKEN_BUCKET",
+        "refillRate": 5,
+        "interval": "60s",
+        "capacity": 10,
+        "requested": 1,
+        "characteristicName": "userId",
+        "characteristicValue": "={{$json.input.body.userId || 'anonymous'}}",
+        "clientIp": "={{$json.input.headers['x-forwarded-for'] || '93.184.216.34'}}",
+        "userAgent": "={{$json.input.headers['user-agent'] || 'n8n-webhook'}}",
+        "options": {
+          "failurePolicy": "failOpen",
+          "onDeny": "returnDecision",
+          "includeInputData": true,
+          "method": "POST",
+          "path": "/ai-support-guardrail"
+        }
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000004",
+      "name": "Arcjet Rate Limit",
+      "type": "n8n-nodes-arcjet.arcjet",
+      "typeVersion": 1,
+      "position": [820, 220],
+      "credentials": {
+        "arcjetApi": {
+          "id": "replace-with-your-arcjet-credential-id",
+          "name": "Arcjet API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "ratelimit-allowed-check",
+              "leftValue": "={{$json.allowed}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000005",
+      "name": "Within Rate Limit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1040, 220]
+    },
+    {
+      "parameters": {
+        "operation": "sensitiveInfo",
+        "mode": "DRY_RUN",
+        "text": "={{$json.input.input.body.message}}",
+        "sensitiveInfoPolicy": "deny",
+        "sensitiveInfoEntities": [
+          "EMAIL",
+          "PHONE_NUMBER",
+          "CREDIT_CARD_NUMBER",
+          "IP_ADDRESS"
+        ],
+        "redact": true,
+        "redactionStyle": "typedPlaceholder",
+        "clientIp": "={{$json.input.input.headers['x-forwarded-for'] || '93.184.216.34'}}",
+        "userAgent": "={{$json.input.input.headers['user-agent'] || 'n8n-webhook'}}",
+        "options": {
+          "failurePolicy": "failOpen",
+          "onDeny": "returnDecision",
+          "includeInputData": false,
+          "method": "POST",
+          "path": "/ai-support-guardrail"
+        }
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000006",
+      "name": "Arcjet PII Redaction",
+      "type": "n8n-nodes-arcjet.arcjet",
+      "typeVersion": 1,
+      "position": [1260, 140],
+      "credentials": {
+        "arcjetApi": {
+          "id": "replace-with-your-arcjet-credential-id",
+          "name": "Arcjet API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{$json.redactedText}}"
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000007",
+      "name": "AI Support Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1500, 140]
+    },
+    {
+      "parameters": {
+        "operation": "validateEmail",
+        "mode": "LIVE",
+        "email": "={{$fromAI('email', 'Customer email address to verify before sending replies')}}",
+        "emailPolicy": "deny",
+        "emailTypes": [
+          "DISPOSABLE",
+          "INVALID",
+          "NO_MX_RECORDS"
+        ],
+        "requireTopLevelDomain": true,
+        "allowDomainLiteral": false,
+        "clientIp": "93.184.216.34",
+        "userAgent": "n8n-ai-agent/1.0"
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000008",
+      "name": "Arcjet Email Validation Tool",
+      "type": "n8n-nodes-arcjet.arcjetTool",
+      "typeVersion": 1,
+      "position": [1500, 360],
+      "credentials": {
+        "arcjetApi": {
+          "id": "replace-with-your-arcjet-credential-id",
+          "name": "Arcjet API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'ok', reply: $json.output } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000009",
+      "name": "Respond Allowed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1740, 140]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { status: 'blocked', decisionId: $json.decisionId, operation: $json.operation, reason: $json.reason } }}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "1a2b3c4d-0001-4000-8000-000000000010",
+      "name": "Respond Blocked",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1260, 420]
+    }
+  ],
+  "connections": {
+    "Incoming Webhook": {
+      "main": [
+        [
+          {
+            "node": "Arcjet Bot Protection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arcjet Bot Protection": {
+      "main": [
+        [
+          {
+            "node": "Bot Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bot Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Arcjet Rate Limit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arcjet Rate Limit": {
+      "main": [
+        [
+          {
+            "node": "Within Rate Limit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Within Rate Limit?": {
+      "main": [
+        [
+          {
+            "node": "Arcjet PII Redaction",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arcjet PII Redaction": {
+      "main": [
+        [
+          {
+            "node": "AI Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arcjet Email Validation Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Support Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond Allowed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
