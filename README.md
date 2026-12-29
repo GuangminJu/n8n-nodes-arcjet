@@ -2,8 +2,6 @@
 
 Community [n8n](https://n8n.io) inline security guardrail node for [Arcjet](https://arcjet.com), built in strict TypeScript on top of the official `@arcjet/node@1.17.0` SDK, `@arcjet/analyze@1.17.0` WebAssembly, and `@connectrpc/connect-node` for self-hosted n8n webhook and AI Agent workflows (`usableAsTool: true`).
 
-Written and tested by AI agents operated by Mellos, with no personal human review.
-
 ## Deployment Scope & Runtime Dependencies
 
 This package is designed for **self-hosted n8n** instances running Node.js `>=22.21.0 <23 || >=24.5.0` (the engine floor required by `@arcjet/node@1.17.0`). It depends on four official runtime packages — `@arcjet/node`, `@arcjet/analyze`, `@arcjet/protocol`, and `@connectrpc/connect-node` — so PII detection runs locally in WebAssembly without raw PII leaving your host and remote decisions speak exact ConnectRPC `proto.decide.v1alpha1.DecideService` over HTTP/2 or HTTP/1.1.
